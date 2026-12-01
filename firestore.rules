@@ -10,11 +10,15 @@ service cloud.firestore {
     function myEmail() {
       return request.auth.token.email.lower();
     }
+    // The committee's own account is always an owner, so the site can never be locked out.
+    function isMain() {
+      return signedIn() && myEmail() == 'fhimscientific@gmail.com';
+    }
     function isAdmin() {
-      return signedIn() && exists(/databases/$(database)/documents/admins/$(myEmail()));
+      return isMain() || signedIn() && exists(/databases/$(database)/documents/admins/$(myEmail()));
     }
     function isOwner() {
-      return isAdmin() && get(/databases/$(database)/documents/admins/$(myEmail())).data.owner == true;
+      return isMain() || isAdmin() && get(/databases/$(database)/documents/admins/$(myEmail())).data.owner == true;
     }
     function shortText(value, max) {
       return value is string && value.size() > 0 && value.size() <= max;

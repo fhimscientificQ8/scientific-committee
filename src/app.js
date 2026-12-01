@@ -115,8 +115,10 @@
       function tell() { userSubs.forEach(function (f) { f(user); }); }
       if (!u) { user = null; tell(); return; }
       var email = (u.email || "").toLowerCase();
-      db.collection("admins").doc(email).get().then(function (d) {
-        user = { email: email, isAdmin: d.exists, isOwner: d.exists && d.data().owner === true }; tell();
+      var ref = db.collection("admins").doc(email), main = email === String(cfg.ownerEmail || "").toLowerCase();
+      ref.get().then(function (d) {
+        if (!d.exists && main) return ref.set({ owner: true, addedBy: "setup" }).then(function () { user = { email: email, isAdmin: true, isOwner: true }; tell(); });
+        user = { email: email, isAdmin: d.exists || main, isOwner: main || (d.exists && d.data().owner === true) }; tell();
       }).catch(function () { user = { email: email, isAdmin: false, isOwner: false }; tell(); });
     });
     return {

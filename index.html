@@ -208,12 +208,18 @@ button.btn { border: 0; cursor: pointer; font-family: var(--body); }
 footer .wrap { display: flex; flex-direction: column; gap: 6px; }
 footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 @media (max-width: 640px) { .admin-table { table-layout: auto; } .admin-table td:last-child { white-space: normal; } }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; }
+.topbar-name { font-family: var(--display); font-weight: 700; color: var(--ink); font-size: 1rem; }
+.topbar .btn { align-self: center; white-space: nowrap; }
+.topbar .btn .badge { background: #FFFFFF; color: var(--accent); }
+@media (min-width: 761px) { .topbar-name { visibility: hidden; } }
 </style>
 </head>
 <body>
 <div class="demo-bar" id="demo-bar" hidden>Preview mode: registrations and admin changes are saved on this device only.</div>
 <header class="mast">
   <div class="wrap">
+    <div class="topbar"><span class="topbar-name">Scientific Committee</span><button type="button" class="btn small" id="account-btn">Sign in</button></div>
     <div class="notice" id="notice" hidden></div>
     <div class="mast-grid">
       <div class="mast-text">
@@ -445,16 +451,17 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
   function LocalStore() {
     var KEY = "fhim-preview-v1", data = null, subs = [], user = null, userSubs = [];
-    function seed() { var s = {}; SEED.forEach(function (x) { s[x.id] = x; }); return { config: { settings: DEF_SETTINGS, content: DEF_CONTENT }, sessions: s, registrations: {}, admins: { "demo.admin@example.com": { owner: true } }, history: {} }; }
+    function seed() { var s = {}; SEED.forEach(function (x) { s[x.id] = x; }); return { config: { settings: DEF_SETTINGS, content: DEF_CONTENT }, sessions: s, registrations: {}, admins: { "demo.admin@example.com": { owner: true } }, history: {}, requests: {} }; }
     try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) { data = null; }
     if (!data || !data.sessions || !data.config) data = seed();
     function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} subs.forEach(function (f) { f(); }); }
     return {
       demo: true,
       watchPublic: function (cb) { function push() { cb({ settings: data.config.settings, content: data.config.content, sessions: vals(data.sessions) }); } subs.push(push); push(); },
-      watchAdmin: function (cb) { function push() { if (user) cb({ regs: vals(data.registrations), admins: vals(data.admins), history: vals(data.history) }); } subs.push(push); userSubs.push(push); push(); },
+      watchAdmin: function (cb) { function push() { if (user) cb({ regs: vals(data.registrations), admins: vals(data.admins), history: vals(data.history), requests: vals(data.requests) }); } subs.push(push); userSubs.push(push); push(); },
       batch: function (ops) {
         ops.forEach(function (op) {
+          if (!data[op.coll] && op.coll !== "config") data[op.coll] = {};
           var c = op.coll === "config" ? data.config : data[op.coll], id = op.id || uid();
           if (op.t === "del") delete c[id]; else c[id] = op.merge ? Object.assign({}, c[id] || {}, op.data) : op.data;
         });
@@ -495,7 +502,8 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
         userSubs.push(function () {
           stops.forEach(function (s) { s(); }); stops = [];
           if (!user || !user.isAdmin) return;
-          var st = { regs: [], admins: [], history: [] };
+          var st = { regs: [], admins: [], history: [], requests: [] };
+          stops.push(list(db.collection("requests"), function (l) { st.requests = l; cb(st); }));
           stops.push(list(db.collection("registrations"), function (l) { st.regs = l; cb(st); }));
           stops.push(list(db.collection("admins"), function (l) { st.admins = l; cb(st); }));
           stops.push(list(db.collection("history").orderBy("at", "desc").limit(200), function (l) { st.history = l; cb(st); }));
@@ -510,13 +518,14 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
         return b.commit();
       },
       signIn: function () { return auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); },
+      askAccess: function () { var u = auth.currentUser; return db.collection("requests").doc(user.email).set({ name: String((u && u.displayName) || "").slice(0, 80), at: new Date().toISOString() }); },
       signOut: function () { return auth.signOut(); },
       onUser: function (cb) { userSubs.push(function () { cb(user); }); cb(user); }
     };
   }
 
   /* ---------- state ---------- */
-  var store, S = { settings: DEF_SETTINGS, content: DEF_CONTENT, sessions: [], regs: [], admins: [], history: [], user: null };
+  var store, S = { settings: DEF_SETTINGS, content: DEF_CONTENT, sessions: [], regs: [], admins: [], history: [], requests: [], user: null };
   var view = { filter: "", regUnit: "", regSession: "", adminTab: "approvals", editing: null, posterPick: "" };
   try { view.filter = localStorage.getItem("fhim-unit") || ""; } catch (e) {}
 
@@ -753,13 +762,16 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
       return;
     }
     var who = add(el("div", null, "who"), el("span", "Signed in as " + S.user.email), button("Sign out", "btn small ghost", function () { store.signOut(); }));
-    if (!S.user.isAdmin) { add(root, add(el("div", null, "panel pad"), who, el("p", "This account is not on the admin list. Ask a committee owner to add it."))); return; }
+    if (!S.user.isAdmin) { add(root, add(el("div", null, "panel pad"), who, el("p", "This account is signed in, but it is not a committee admin yet."),
+      store.askAccess ? button("Ask to become an admin", "btn small", function (e) { e.target.disabled = true; store.askAccess().then(function () { e.target.textContent = "Request sent. A committee admin will review it."; }).catch(function () { e.target.disabled = false; e.target.textContent = "Could not send. Try again."; }); }) : el("span", ""))); return; }
     var pending = S.regs.filter(function (r) { return r.status === "pending"; }).length;
     var tabs = el("div", null, "admin-tabs");
     [["approvals", "Approvals"], ["timetable", "Timetable"], ["details", "Details"], ["text", "Templates and rules"], ["admins", "Admins"], ["history", "History"], ["export", "Export"]].forEach(function (t) {
+      var asking = t[0] === "admins" ? S.requests.filter(function (r) { return !S.admins.some(function (a) { return a.id === r.id; }); }).length : 0;
       var b = button(t[1], "", function () { view.adminTab = t[0]; view.editing = null; renderAdmin(true); });
       b.setAttribute("aria-pressed", view.adminTab === t[0] ? "true" : "false");
       if (t[0] === "approvals" && pending) b.appendChild(el("span", String(pending), "badge"));
+      if (asking) b.appendChild(el("span", String(asking), "badge"));
       tabs.appendChild(b);
     });
     adminNote = el("div", "", "msg"); adminNote.hidden = true; adminNote.setAttribute("role", "status");
@@ -1001,6 +1013,14 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
         run([{ t: "set", coll: "config", id: "content", data: saved }, log("Edited the templates and rules", "")], function () { adminMsg("Saved."); });
       }))));
   }
+  function renderAccount() {
+    var b = $("account-btn"); if (!b) return;
+    clear(b);
+    if (!S.user) { b.textContent = store.demo ? "Admin page" : "Sign in"; b.className = "btn small"; return; }
+    b.textContent = S.user.isAdmin ? "Admin page" : "My account"; b.className = "btn small ghost";
+    var n = S.user.isAdmin ? S.regs.filter(function (r) { return r.status === "pending"; }).length : 0;
+    if (n) { b.className = "btn small"; b.appendChild(el("span", String(n), "badge")); }
+  }
   function adminAdmins(body) {
     var owners = S.admins.filter(function (a) { return a.owner; }).length;
     var table = document.createElement("table"), tb = document.createElement("tbody"); table.className = "admin-table";
@@ -1013,14 +1033,25 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
       add(tb, add(document.createElement("tr"), name, last));
     });
     add(body, add(el("div", null, "panel scroll"), add(table, tb)));
-    if (!S.user.isOwner) { add(body, el("p", "Only an owner can add or remove admins.", "note")); return; }
-    var email = input("", "email", 120), owner = document.createElement("select"); addOpt(owner, "Admin", ""); addOpt(owner, "Owner (can manage admins)", "1");
+    var asks = S.requests.filter(function (r) { return !S.admins.some(function (a) { return a.id === r.id; }); });
+    if (asks.length) {
+      var box = add(el("div", null, "panel pad"), el("h3", "Asking to become an admin"), el("p", "These people signed in and asked for access. Only accept people you know are on the committee.", "note"));
+      asks.forEach(function (r) {
+        add(box, add(el("div", null, "who"), el("span", r.id + (r.name ? " (" + r.name + ")" : "")), add(el("div", null, "row"),
+          button("Make admin", "btn small", function () { run([{ t: "set", coll: "admins", id: r.id, data: { owner: false, addedBy: S.user.email } }, { t: "del", coll: "requests", id: r.id }, log("Added an admin", r.id)], function () { adminMsg("Added."); }); }),
+          button("Decline", "btn small ghost", function () { run([{ t: "del", coll: "requests", id: r.id }, log("Declined an admin request", r.id)], function () { adminMsg("Declined."); }); }))));
+      });
+      add(body, box);
+    }
+    var email = input("", "email", 120), owner = document.createElement("select"); addOpt(owner, "Admin", ""); if (S.user.isOwner) addOpt(owner, "Owner (can also remove admins)", "1");
+    if (!S.user.isOwner) add(body, el("p", "Any admin can add another admin. Only an owner can remove admins or make someone an owner.", "note"));
     add(body, add(el("div", null, "panel pad"), el("h3", "Add an admin"), el("p", "Use the Google account the person will sign in with.", "note"),
       add(el("div", null, "row"), field("Email", email, "adm-email"), field("Role", owner, "adm-role")),
       add(el("div", null, "row"), button("Add", "btn small", function () {
         var e = email.value.trim().toLowerCase();
         if (!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(e)) return adminMsg("Enter a full email address.", "err");
-        run([{ t: "set", coll: "admins", id: e, data: { owner: !!owner.value, addedBy: S.user.email } }, log("Added an admin", e)], function () { adminMsg("Added."); });
+        if (!S.user.isOwner && S.admins.some(function (a) { return a.id === e; })) return adminMsg("That person is already an admin.", "err");
+        run([{ t: "set", coll: "admins", id: e, data: { owner: !!owner.value, addedBy: S.user.email } }, { t: "del", coll: "requests", id: e }, log("Added an admin", e)], function () { adminMsg("Added."); });
       }))));
   }
   function adminHistory(body) {
@@ -1059,8 +1090,12 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     store = s;
     $("demo-bar").hidden = !store.demo;
     store.watchPublic(function (d) { S.settings = d.settings || DEF_SETTINGS; S.content = normalise(d.content); S.sessions = d.sessions || []; renderPublic(); renderAdmin(false); });
-    store.onUser(function (u) { S.user = u; if (!u) { S.regs = []; S.admins = []; S.history = []; } renderAdmin(true); });
-    store.watchAdmin(function (d) { S.regs = d.regs || []; S.admins = d.admins || []; S.history = d.history || []; renderAdmin(false); });
+    store.onUser(function (u) { S.user = u; if (!u) { S.regs = []; S.admins = []; S.history = []; S.requests = []; } renderAccount(); renderAdmin(true); });
+    $("account-btn").addEventListener("click", function () {
+      var out = !S.user; location.hash = "#admin";
+      if (out) store.signIn().catch(function () { adminMsg("Sign-in did not complete.", "err"); });
+    });
+    store.watchAdmin(function (d) { S.regs = d.regs || []; S.admins = d.admins || []; S.history = d.history || []; S.requests = d.requests || []; renderAccount(); renderAdmin(false); });
     $("unit-filter").addEventListener("change", function (e) { view.filter = e.target.value; try { localStorage.setItem("fhim-unit", view.filter); } catch (x) {} renderTimetable(); });
     $("poster-pick").addEventListener("change", function (e) { view.posterPick = e.target.value; renderPosterCopy(); });
     var share = $("poster-share");

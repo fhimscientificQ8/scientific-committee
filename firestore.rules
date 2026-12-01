@@ -1,0 +1,53 @@
+rules_version = '2';
+// Access rules for the Scientific Committee website.
+// Everyone can read the timetable, details and text, and can send a registration.
+// Only signed-in admins (listed in the "admins" collection by email) can approve or change anything.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null && request.auth.token.email_verified == true;
+    }
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(myEmail()));
+    }
+    function isOwner() {
+      return isAdmin() && get(/databases/$(database)/documents/admins/$(myEmail())).data.owner == true;
+    }
+    function shortText(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /sessions/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /registrations/{id} {
+      // Anyone may send one new registration; it always starts as "pending".
+      allow create: if request.resource.data.keys().hasOnly(['sessionId', 'date', 'unit', 'presenter', 'option', 'topic', 'status', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && shortText(request.resource.data.sessionId, 80)
+        && shortText(request.resource.data.date, 10)
+        && shortText(request.resource.data.unit, 12)
+        && shortText(request.resource.data.presenter, 80)
+        && shortText(request.resource.data.option, 80)
+        && shortText(request.resource.data.topic, 140)
+        && shortText(request.resource.data.createdAt, 40);
+      allow read, update, delete: if isAdmin();
+    }
+    match /admins/{email} {
+      allow get: if signedIn() && myEmail() == email;
+      allow list: if isAdmin();
+      allow write: if isOwner();
+    }
+    match /history/{id} {
+      allow read, create: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,145 @@
+<div class="demo-bar" id="demo-bar" hidden>Preview mode: registrations and admin changes are saved on this device only.</div>
+<header class="mast">
+  <div class="wrap">
+    <div class="notice" id="notice" hidden></div>
+    <div class="mast-grid">
+      <div class="mast-text">
+        <div class="eyebrow">Internal Medicine · Farwaniya Hospital</div>
+        <h1>Scientific Committee</h1>
+        <p class="lede">The weekly Morning Meeting. One unit presents every Monday morning, and the poster shows the next session.</p>
+        <a class="btn" href="#register">Register your topic</a>
+      </div>
+      <div class="poster-wrap" id="hero-poster">
+        <div class="poster">
+          <div class="p-head">
+            <div class="p-brand">
+              <img src="mark-hospital.png" alt="Farwaniya Hospital">
+              <div>
+                <div class="p-ar" lang="ar" dir="rtl">مستشفى الفروانية</div>
+                <div class="p-en">FARWANIYA HOSPITAL</div>
+              </div>
+            </div>
+            <div class="p-fhim">
+              <img src="mark-fhim.png" alt="FHIM">
+              <span>Farwaniya Hospital Internal Medicine</span>
+            </div>
+          </div>
+          <div class="p-body">
+            <div class="p-eyebrow">SCIENTIFIC COMMITTEE &nbsp;·&nbsp; WEEKLY ACADEMIC PROGRAM</div>
+            <div class="p-title">Morning<br>Meeting</div>
+            <svg class="p-ecg" viewBox="0 0 936 90" aria-hidden="true"><polyline points="0,50 300,50 328,50 346,28 362,50 392,50 410,72 432,4 456,86 474,50 520,50 546,30 574,50 936,50" fill="none" stroke="#1B62BC" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>
+            <div class="p-row"><span class="p-pill" data-p="option" hidden></span><span class="p-by">presented by</span></div>
+            <div class="p-unit" data-p="unit">Unit</div>
+            <div class="p-topic" data-p="topic">Topic to be announced</div>
+            <div class="p-presenter" data-p="presenter">Presenter: to be announced</div>
+          </div>
+          <div class="p-foot">
+            <div>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#17357A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2.5"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+              <small>DATE</small><b data-p="date"></b>
+            </div>
+            <div>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#17357A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3.5 2"></path></svg>
+              <small>TIME</small><b data-p="time"></b>
+            </div>
+            <div>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="#17357A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5c0 5.3 7 11.5 7 11.5z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
+              <small>PLACE</small><b class="p-place" data-p="place"></b>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="tabs" aria-label="Sections">
+      <a href="#timetable" data-tab="timetable" aria-current="page">Timetable</a>
+      <a href="#templates" data-tab="templates">Templates</a>
+      <a href="#regulations" data-tab="regulations">Regulations</a>
+      <a href="#register" data-tab="register">Register</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="timetable" data-panel="timetable">
+    <h2>Timetable</h2>
+    <p class="sub">One unit presents every Monday. Tap a month to see its sessions.</p>
+    <div class="tools">
+      <label for="unit-filter">Show</label>
+      <select id="unit-filter"><option value="">All units</option></select>
+    </div>
+    <div id="tt-years" class="years"><p class="note">Loading the timetable.</p></div>
+    <p class="note">Dates may change with official holidays and Ramadan working hours.</p>
+  </section>
+
+  <section id="templates" data-panel="templates" hidden>
+    <h2>Templates</h2>
+    <p class="sub" id="tpl-sub">Choose one of the options for your session and follow its slide outline.</p>
+    <div class="grid2" id="tpl-grid"></div>
+    <div class="panel pad"><h3>Recommended resources</h3><ul id="tpl-resources"></ul></div>
+  </section>
+
+  <section id="regulations" data-panel="regulations" hidden>
+    <h2>Regulations</h2>
+    <p class="sub">These apply to every presentation.</p>
+    <div class="grid2">
+      <div class="panel pad"><h3>Patient information</h3><ul id="rule-patient"></ul></div>
+      <div class="panel pad"><h3>Using AI tools</h3><ul id="rule-ai"></ul></div>
+    </div>
+    <div class="panel scroll"><table class="levels"><thead><tr><th>Risk level</th><th>Examples</th><th>Rule</th></tr></thead><tbody id="rule-levels"></tbody></table></div>
+    <p class="note" id="rule-source"></p>
+  </section>
+
+  <section id="register" data-panel="register" hidden>
+    <h2>Register</h2>
+    <p class="sub">Register your unit's presentation here. The committee reviews each entry, and once approved it appears in the timetable and on the poster.</p>
+    <div class="grid2">
+      <div class="panel pad">
+        <h3>1. Your unit</h3>
+        <div class="unit-grid" id="reg-units"></div>
+        <h3>2. Your date</h3>
+        <div class="date-list" id="reg-dates"><p class="note">Choose your unit first.</p></div>
+        <h3>3. Your presentation</h3>
+        <form class="form" id="reg-form" novalidate>
+          <div class="field"><label for="reg-presenter">Presenter name</label><input type="text" id="reg-presenter" maxlength="80" autocomplete="name"></div>
+          <div class="field"><label for="reg-option">Presentation option</label><select id="reg-option"></select></div>
+          <div class="field"><label for="reg-topic">Topic title</label><input type="text" id="reg-topic" maxlength="140"></div>
+          <button class="btn" type="submit" id="reg-submit">Send for approval</button>
+          <div class="msg" id="reg-msg" role="status" hidden></div>
+        </form>
+      </div>
+      <div class="panel pad">
+        <h3>Good to know</h3>
+        <ul>
+          <li>Read the <a href="#templates">Templates</a> and <a href="#regulations">Regulations</a> before choosing your topic.</li>
+          <li>Anyone from the unit can register.</li>
+          <li>To change your entry, register again for the same date. The latest approved entry is shown.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="poster" data-panel="poster" hidden>
+    <h2>Announcement poster</h2>
+    <p class="sub">Choose a session, then press and hold the poster to copy, save, or share it as a picture.</p>
+    <div class="tools">
+      <label for="poster-pick">Session</label>
+      <select id="poster-pick"></select>
+      <button class="btn small ghost" type="button" id="poster-share" hidden>Share poster</button>
+    </div>
+    <div class="poster-wrap" id="poster-copy"></div>
+  </section>
+
+  <section id="admin" data-panel="admin" hidden>
+    <h2>Committee admin</h2>
+    <div id="admin-root"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Scientific Committee, Department of Internal Medicine, Farwaniya Hospital.</div>
+    <div id="contacts-line" hidden></div>
+    <div class="links"><a href="#poster">Announcement poster</a><a href="#admin">Committee sign-in</a></div>
+  </div>
+</footer>

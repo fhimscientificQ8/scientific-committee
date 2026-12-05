@@ -82,7 +82,7 @@ tr.break td { color: var(--muted); font-style: italic; }
 .month summary:hover { background: var(--accent-soft); }
 .month-count { margin-left: auto; font-weight: 400; font-size: 14px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .month summary::before { transition: none; } }
-.year th:nth-child(1) { width: 10%; } .year th:nth-child(2) { width: 18%; } .year th:nth-child(3) { width: 38%; }
+.year th:nth-child(1) { width: 9%; } .year th:nth-child(2) { width: 14%; } .year th:nth-child(3) { width: 15%; } .year th:nth-child(4) { width: 36%; }
 .btn { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 48px; padding: 12px 26px; border-radius: 10px; background: var(--accent); color: #FFFFFF; font-weight: 600; font-size: 1.05rem; text-decoration: none; }
 .btn:hover { background: var(--ink); }
 /* Announcement poster: a 1080 x 1350 design that scales with its box. --u is one design pixel. */
@@ -154,8 +154,9 @@ footer { border-top: 1px solid var(--line); padding-block: 22px 40px; color: var
   th { white-space: normal; letter-spacing: .06em; font-size: 11px; }
   td.unit, .levels td:first-child { white-space: normal; }
   td.date { padding-inline: 2px; }
-  #timetable th:nth-child(1) { width: 15%; } #timetable th:nth-child(2) { width: 19%; }
-  #timetable th:nth-child(3) { width: 33%; } #timetable th:nth-child(4) { width: 33%; }
+  #timetable th:nth-child(1) { width: 13%; } #timetable th:nth-child(2) { width: 15%; } #timetable th:nth-child(3) { width: 17%; }
+  #timetable th:nth-child(4) { width: 29%; } #timetable th:nth-child(5) { width: 26%; }
+  #timetable th, #timetable td { padding-inline: 6px; }
   .levels th:nth-child(1) { width: 24%; } .levels th:nth-child(2) { width: 46%; } .levels th:nth-child(3) { width: 30%; }
   td.unit .tag { display: block; width: fit-content; margin: 4px 0 0; white-space: nowrap; padding: 2px 7px; letter-spacing: .03em; }
 }
@@ -214,6 +215,8 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .topbar .btn { align-self: center; white-space: nowrap; }
 .topbar .btn .badge { background: #FFFFFF; color: var(--accent); }
 @media (min-width: 761px) { .topbar-name { visibility: hidden; } }
+td.time { font-weight: 600; }
+@media (min-width: 761px) { td.time { white-space: nowrap; } }
 </style>
 </head>
 <body>
@@ -322,6 +325,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
         <h3>3. Your presentation</h3>
         <form class="form" id="reg-form" novalidate>
           <div class="field"><label for="reg-presenter">Presenter name</label><input type="text" id="reg-presenter" maxlength="80" autocomplete="name"></div>
+          <div class="field"><label for="reg-slot">Time</label><select id="reg-slot"></select></div>
           <div class="field"><label for="reg-option">Presentation option</label><select id="reg-option"></select></div>
           <div class="field"><label for="reg-topic">Topic title</label><input type="text" id="reg-topic" maxlength="140"></div>
           <button class="btn" type="submit" id="reg-submit">Send for approval</button>
@@ -401,6 +405,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
   /* ---------- starting content ---------- */
   var DEF_SETTINGS = {
     timeLines: ["8:00 am", "to 8:30 am"],
+    slots: ["8:00 am to 8:30 am", "12:30 pm to 1:00 pm"],
     placeLines: ["Meeting room 708-0972", "next to H7", "Farwaniya Hospital (2)"],
     length: "Aim for about 20 minutes, plus 10 minutes for discussion.",
     notice: "",
@@ -536,6 +541,15 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
   function units() { var u = {}; realSessions().forEach(function (s) { if (s.unit) u[s.unit] = 1; }); return Object.keys(u).sort(); }
   function optionTitles() { return (S.content.templates || []).map(function (t) { return t.title; }).filter(Boolean); }
   function settings() { return Object.assign({}, DEF_SETTINGS, S.settings || {}); }
+  /* A session can carry its own time slot, for example "12:30 pm to 1:00 pm". */
+  function slots() { return (settings().slots || []).filter(Boolean); }
+  function slotLines(s) {
+    var v = s && s.slot ? String(s.slot) : "";
+    if (!v) return settings().timeLines.slice(0, 2);
+    var i = v.toLowerCase().indexOf(" to ");
+    return i < 0 ? [v] : [v.slice(0, i).trim(), "to " + v.slice(i + 4).trim()];
+  }
+  function slotShort(s) { return s && s.slot ? slotLines(s)[0] : ""; }
 
   /* ---------- tabs ---------- */
   var TABS = ["timetable", "templates", "regulations", "register", "poster", "admin"];
@@ -561,7 +575,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     part("topic").textContent = s.topic || "Topic to be announced";
     part("presenter").textContent = "Presenter: " + (s.presenter || "to be announced");
     multi(part("date"), [DAYS[d.getDay()], longDate(d)]);
-    multi(part("time"), st.timeLines.slice(0, 2));
+    multi(part("time"), slotLines(s));
     multi(part("place"), st.placeLines.slice(0, 3));
   }
   function drawPoster(s, marks) {
@@ -609,7 +623,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     var lf = "600 18px " + FONT_BODY, vf = "700 29px " + FONT_BODY, pf2 = "700 24px " + FONT_BODY;
     text("DATE", cols[0], 1160, lf, "#4A5D78", 2.5); text("TIME", cols[1], 1160, lf, "#4A5D78", 2.5); text("PLACE", cols[2], 1160, lf, "#4A5D78", 2.5);
     text(DAYS[d.getDay()], cols[0], 1200.5, vf, INK, 0); text(longDate(d), cols[0], 1236.8, vf, INK, 0);
-    st.timeLines.slice(0, 2).forEach(function (l, i) { text(fit(l, vf, 290), cols[1], 1200.5 + i * 36.3, vf, INK, 0); });
+    slotLines(s).forEach(function (l, i) { text(fit(l, vf, 290), cols[1], 1200.5 + i * 36.3, vf, INK, 0); });
     st.placeLines.slice(0, 3).forEach(function (l, i) { text(fit(l, pf2, 300), cols[2], 1198 + i * 31.2, pf2, INK, 0); });
     return c;
   }
@@ -669,7 +683,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
       var count = el("span", "", "month-count");
       add(box, add(document.createElement("summary"), el("span", MONTHS[d.getMonth()], "month-name"), count));
       var table = document.createElement("table"), hr = document.createElement("tr");
-      ["Day", "Unit", "Topic", "Presenter"].forEach(function (h) { hr.appendChild(el("th", h)); });
+      ["Day", "Unit", "Time", "Topic", "Presenter"].forEach(function (h) { hr.appendChild(el("th", h)); });
       var body = document.createElement("tbody");
       add(table, add(document.createElement("thead"), hr), body);
       add(box, add(el("div", null, "scroll"), table)); years[y].appendChild(box);
@@ -680,7 +694,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
       if (s.kind === "break") {
         if (pick) return;
         m = bodyFor(d); tr.className = "break";
-        var c = el("td", "No session" + (s.note ? ": " + s.note : "")); c.colSpan = 3;
+        var c = el("td", "No session" + (s.note ? ": " + s.note : "")); c.colSpan = 4;
         add(tr, el("td", ordinal(d.getDate()), "date"), c); m.body.appendChild(tr); return;
       }
       if (pick && s.unit !== pick) return;
@@ -690,7 +704,8 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
       if (pick) m.box.open = true;
       var u = el("td", s.unit, "unit"); if (next && s.id === next.id) u.appendChild(el("span", "Next", "tag"));
       var topic = s.topic ? s.topic + (s.option ? " (" + s.option + ")" : "") : "";
-      add(tr, el("td", ordinal(d.getDate()), "date"), u, el("td", topic || "To be announced", topic ? "" : "tba"), el("td", s.presenter || "To be announced", s.presenter ? "" : "tba"));
+      var tm = el("td", slotShort(s) || "TBA", s.slot ? "time" : "tba"); if (s.slot) tm.title = s.slot;
+      add(tr, el("td", ordinal(d.getDate()), "date"), u, tm, el("td", topic || "To be announced", topic ? "" : "tba"), el("td", s.presenter || "To be announced", s.presenter ? "" : "tba"));
       m.body.appendChild(tr);
     });
     Object.keys(months).forEach(function (k) { var m = months[k]; m.count.textContent = m.n + (m.n === 1 ? " session" : " sessions"); });
@@ -723,6 +738,9 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
       if (!list.length) add(dates, el("p", "No upcoming sessions for Unit " + view.regUnit + ".", "note"));
       list.forEach(function (s) { var b = button(shortDate(toDate(s.date)), "btn", function () { view.regSession = s.id; renderRegister(); }); b.setAttribute("aria-pressed", s.id === view.regSession ? "true" : "false"); dates.appendChild(b); });
     }
+    var sl = $("reg-slot"), keepSlot = sl.value; clear(sl); addOpt(sl, "Choose a time", "");
+    slots().forEach(function (o) { sl.appendChild(el("option", o)); });
+    if (slots().indexOf(keepSlot) >= 0) sl.value = keepSlot;
     var opt = $("reg-option"), keep = opt.value; clear(opt); addOpt(opt, "Choose an option", "");
     optionTitles().forEach(function (o) { opt.appendChild(el("option", o)); });
     if (optionTitles().indexOf(keep) >= 0) opt.value = keep;
@@ -731,15 +749,16 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
   $("reg-form").addEventListener("submit", function (e) {
     e.preventDefault();
     var msg = $("reg-msg"), s = S.sessions.filter(function (x) { return x.id === view.regSession; })[0];
-    var presenter = $("reg-presenter").value.trim(), option = $("reg-option").value, topic = $("reg-topic").value.trim();
+    var presenter = $("reg-presenter").value.trim(), option = $("reg-option").value, topic = $("reg-topic").value.trim(), slot = $("reg-slot").value;
     if (!view.regUnit) return say(msg, "Choose your unit.", "err");
     if (!s) return say(msg, "Choose your date.", "err");
     if (!presenter) return say(msg, "Enter the presenter name.", "err");
+    if (!slot && slots().length) return say(msg, "Choose a time.", "err");
     if (!option) return say(msg, "Choose a presentation option.", "err");
     if (!topic) return say(msg, "Enter the topic title.", "err");
     var btn = $("reg-submit"); btn.disabled = true; say(msg, "Sending.");
-    store.batch([{ t: "set", coll: "registrations", data: { sessionId: s.id, date: s.date, unit: s.unit, presenter: presenter.slice(0, 80), option: option, topic: topic.slice(0, 140), status: "pending", createdAt: new Date().toISOString() } }])
-      .then(function () { $("reg-presenter").value = ""; $("reg-topic").value = ""; $("reg-option").value = ""; view.regSession = ""; renderRegister(); say(msg, "Sent. Your topic for " + shortDate(toDate(s.date)) + " (Unit " + s.unit + ") will appear once the committee approves it.", "ok"); })
+    store.batch([{ t: "set", coll: "registrations", data: { sessionId: s.id, date: s.date, unit: s.unit, presenter: presenter.slice(0, 80), option: option, topic: topic.slice(0, 140), slot: slot.slice(0, 40), status: "pending", createdAt: new Date().toISOString() } }])
+      .then(function () { $("reg-presenter").value = ""; $("reg-topic").value = ""; $("reg-option").value = ""; $("reg-slot").value = ""; view.regSession = ""; renderRegister(); say(msg, "Sent. Your topic for " + shortDate(toDate(s.date)) + " (Unit " + s.unit + ") will appear once the committee approves it.", "ok"); })
       .catch(function () { say(msg, "The registration could not be sent. Check your connection and try again.", "err"); })
       .then(function () { btn.disabled = false; });
   });
@@ -785,7 +804,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     var card = el("div", null, "panel pad");
     var head = add(el("div", null, "card-head"), el("b", shortDate(toDate(r.date)) + " - Unit " + r.unit), el("span", r.status, "status " + r.status));
     var kv = el("dl", null, "kv");
-    [["Topic", r.topic], ["Option", r.option], ["Presenter", r.presenter], ["Sent", r.createdAt ? new Date(r.createdAt).toLocaleString() : ""], ["Decided by", r.decidedBy || ""]].forEach(function (p) { if (p[1]) add(kv, el("dt", p[0]), el("dd", p[1])); });
+    [["Time", r.slot], ["Topic", r.topic], ["Option", r.option], ["Presenter", r.presenter], ["Sent", r.createdAt ? new Date(r.createdAt).toLocaleString() : ""], ["Decided by", r.decidedBy || ""]].forEach(function (p) { if (p[1]) add(kv, el("dt", p[0]), el("dd", p[1])); });
     return add(card, head, kv);
   }
   function decide(r, status) {
@@ -794,7 +813,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     var s = S.sessions.filter(function (x) { return x.id === r.sessionId; })[0];
     if (status === "approved") {
       if (!s) return adminMsg("That session is no longer in the timetable, so this entry cannot be approved. Reject it and ask the unit to register again.", "err");
-      ops.push({ t: "set", coll: "sessions", id: s.id, merge: true, data: { topic: r.topic, option: r.option, presenter: r.presenter } });
+      ops.push({ t: "set", coll: "sessions", id: s.id, merge: true, data: { topic: r.topic, option: r.option, presenter: r.presenter, slot: r.slot || "" } });
     }
     run(ops, function () { adminMsg(status === "approved" ? "Approved. It now shows on the timetable and the poster." : "Rejected."); });
   }
@@ -822,7 +841,9 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     addOpt(kind, "Session", "session"); addOpt(kind, "No session (break)", "break"); kind.value = s.kind || "session";
     var date = input(s.date, "date"), unit = input(s.unit, "text", 12), note = input(s.note, "text", 80), topic = input(s.topic, "text", 140), presenter = input(s.presenter, "text", 80);
     var option = document.createElement("select"); addOpt(option, "None", ""); optionTitles().forEach(function (o) { option.appendChild(el("option", o)); }); option.value = s.option || "";
-    add(f, add(el("div", null, "row"), field("Date", date), field("Type", kind), field("Unit", unit)),
+    var slot = document.createElement("select"); addOpt(slot, "Not chosen yet", ""); slots().forEach(function (o) { slot.appendChild(el("option", o)); });
+    if (s.slot && slots().indexOf(s.slot) < 0) slot.appendChild(el("option", s.slot)); slot.value = s.slot || "";
+    add(f, add(el("div", null, "row"), field("Date", date), field("Type", kind), field("Unit", unit), field("Time", slot)),
            add(el("div", null, "row"), field("Topic", topic), field("Option", option), field("Presenter", presenter)),
            field("Reason shown for a break", note));
     var confirmDel = false;
@@ -830,7 +851,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return adminMsg("Choose a date.", "err");
       var k = kind.value, u = unit.value.trim().toUpperCase();
       if (k === "session" && !u) return adminMsg("Enter the unit.", "err");
-      var data = { date: date.value, kind: k, unit: k === "break" ? "" : u, note: note.value.trim(), topic: k === "break" ? "" : topic.value.trim(), option: k === "break" ? "" : option.value, presenter: k === "break" ? "" : presenter.value.trim() };
+      var data = { date: date.value, kind: k, unit: k === "break" ? "" : u, note: note.value.trim(), topic: k === "break" ? "" : topic.value.trim(), option: k === "break" ? "" : option.value, presenter: k === "break" ? "" : presenter.value.trim(), slot: k === "break" ? "" : slot.value };
       view.editing = null;
       run([{ t: "set", coll: "sessions", id: isNew ? uid() : s.id, data: data }, log(isNew ? "Added a session" : "Edited a session", sessionLabel(data))], function () { adminMsg("Saved."); renderAdmin(true); });
     }), button("Cancel", "btn small ghost", function () { view.editing = null; renderAdmin(true); }));
@@ -893,14 +914,14 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
     else add(body, add(el("div", null, "row"), button("Add a session", "btn small", function () { view.editing = "new"; renderAdmin(true); })));
 
     var table = document.createElement("table"); table.className = "admin-table";
-    var hr = document.createElement("tr"); ["Date", "Unit", "Topic", "Presenter", ""].forEach(function (h) { hr.appendChild(el("th", h)); });
+    var hr = document.createElement("tr"); ["Date", "Unit", "Time", "Topic", "Presenter", ""].forEach(function (h) { hr.appendChild(el("th", h)); });
     var tb = document.createElement("tbody"); add(table, add(document.createElement("thead"), hr), tb);
     all.forEach(function (s) {
-      if (view.editing === s.id) { var td = el("td"); td.colSpan = 5; add(td, sessionForm(s, false)); add(tb, add(document.createElement("tr"), td)); return; }
+      if (view.editing === s.id) { var td = el("td"); td.colSpan = 6; add(td, sessionForm(s, false)); add(tb, add(document.createElement("tr"), td)); return; }
       var tr = document.createElement("tr"); if (s.kind === "break") tr.className = "break";
       var last = el("td"); add(last, button("Edit", "btn small ghost", function () { view.editing = s.id; renderAdmin(true); }));
-      if (s.kind === "break") { var c = el("td", "No session" + (s.note ? ": " + s.note : "")); c.colSpan = 3; add(tr, el("td", shortDate(toDate(s.date)), "date"), c, last); }
-      else add(tr, el("td", shortDate(toDate(s.date)), "date"), el("td", s.unit, "unit"), el("td", s.topic ? s.topic + (s.option ? " (" + s.option + ")" : "") : "", ""), el("td", s.presenter || ""), last);
+      if (s.kind === "break") { var c = el("td", "No session" + (s.note ? ": " + s.note : "")); c.colSpan = 4; add(tr, el("td", shortDate(toDate(s.date)), "date"), c, last); }
+      else add(tr, el("td", shortDate(toDate(s.date)), "date"), el("td", s.unit, "unit"), el("td", slotShort(s)), el("td", s.topic ? s.topic + (s.option ? " (" + s.option + ")" : "") : "", ""), el("td", s.presenter || ""), last);
       tb.appendChild(tr);
     });
     add(body, add(el("div", null, "panel scroll"), table));
@@ -914,7 +935,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
         add(el("div", null, "row"), button("Swap", "btn small", function () {
           var x = real.filter(function (s) { return s.id === a.value; })[0], y = real.filter(function (s) { return s.id === b.value; })[0];
           if (!x || !y || x.id === y.id) return adminMsg("Choose two different sessions.", "err");
-          function carry(from) { return { unit: from.unit, topic: from.topic || "", option: from.option || "", presenter: from.presenter || "" }; }
+          function carry(from) { return { unit: from.unit, topic: from.topic || "", option: from.option || "", presenter: from.presenter || "", slot: from.slot || "" }; }
           run([{ t: "set", coll: "sessions", id: x.id, merge: true, data: carry(y) }, { t: "set", coll: "sessions", id: y.id, merge: true, data: carry(x) },
                log("Swapped two units", shortDate(toDate(x.date)) + " now Unit " + y.unit + "; " + shortDate(toDate(y.date)) + " now Unit " + x.unit)], function () { adminMsg("Swapped."); });
         }))));
@@ -982,13 +1003,15 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
   function adminDetails(body) {
     var st = settings();
-    var t1 = input(st.timeLines[0] || "", "text", 24), t2 = input(st.timeLines[1] || "", "text", 24), place = area(st.placeLines.join("\n"), 3), length = input(st.length, "text", 120), notice = input(st.notice, "text", 140), contacts = area((st.contacts || []).join("\n"), 3);
+    var t1 = input(st.timeLines[0] || "", "text", 24), t2 = input(st.timeLines[1] || "", "text", 24), slotBox = area(slots().join("\n"), 3), place = area(st.placeLines.join("\n"), 3), length = input(st.length, "text", 120), notice = input(st.notice, "text", 140), contacts = area((st.contacts || []).join("\n"), 3);
     add(body, add(el("div", null, "panel pad"), el("h3", "Details shown on the website and the poster"),
+      field("Time slots a unit can choose when registering, one per line (for example: 8:00 am to 8:30 am)", slotBox, "set-slots"),
+      el("p", "The two lines below are the time shown on the poster for a session that has not chosen a slot yet.", "note"),
       add(el("div", null, "row"), field("Time, first line", t1, "set-t1"), field("Time, second line", t2, "set-t2")),
       field("Place (up to three short lines)", place, "set-place"), field("Session length, shown on the Templates tab", length, "set-length"),
       field("Notice at the top of the website (leave empty for none)", notice, "set-notice"), field("Contacts, one per line (for example: Timetable: name)", contacts, "set-contacts"),
       add(el("div", null, "row"), button("Save details", "btn small", function () {
-        var data = { timeLines: [t1.value.trim(), t2.value.trim()].filter(Boolean), placeLines: lines(place.value).slice(0, 3), length: length.value.trim(), notice: notice.value.trim(), contacts: lines(contacts.value) };
+        var data = { timeLines: [t1.value.trim(), t2.value.trim()].filter(Boolean), slots: lines(slotBox.value).map(function (x) { return x.slice(0, 40); }).slice(0, 6), placeLines: lines(place.value).slice(0, 3), length: length.value.trim(), notice: notice.value.trim(), contacts: lines(contacts.value) };
         run([{ t: "set", coll: "config", id: "settings", data: data }, log("Edited the details", "Time, place, notice or contacts")], function () { adminMsg("Saved. The website and the poster now show the new details."); });
       }))));
   }
@@ -1064,8 +1087,8 @@ footer .links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
   }
   function csv() {
     function q(v) { v = String(v == null ? "" : v); return '"' + v.replace(/"/g, '""') + '"'; }
-    var rows = [["Date", "Unit", "Presenter", "Option", "Topic", "Status", "Sent", "Decided by", "Decided at"]];
-    S.regs.slice().sort(byDate).forEach(function (r) { rows.push([r.date, r.unit, r.presenter, r.option, r.topic, r.status, r.createdAt, r.decidedBy, r.decidedAt]); });
+    var rows = [["Date", "Unit", "Time", "Presenter", "Option", "Topic", "Status", "Sent", "Decided by", "Decided at"]];
+    S.regs.slice().sort(byDate).forEach(function (r) { rows.push([r.date, r.unit, r.slot, r.presenter, r.option, r.topic, r.status, r.createdAt, r.decidedBy, r.decidedAt]); });
     return rows.map(function (r) { return r.map(q).join(","); }).join("\r\n");
   }
   function adminExport(body) {

@@ -1,7 +1,7 @@
 # FHIM Scientific Committee website
 
 One page (`index.html`) for the Internal Medicine Scientific Committee at Farwaniya Hospital:
-the Morning Meeting poster, timetable, templates, regulations, registration, and the committee admin page.
+the Scientific Meeting poster, timetable, templates, regulations, registration, and the committee admin page.
 
 ## Files
 

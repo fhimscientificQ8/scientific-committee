@@ -209,8 +209,8 @@
     x.direction = "rtl"; text("مستشفى الفروانية", 190 + enW, 72, "600 28px " + FONT_AR, "#17357A", 0, "right"); x.direction = "ltr";
     contain(marks[1], 716, 37, 300, 71);
     text("Farwaniya Hospital Internal Medicine", 1016, 127.5, "500 19px " + FONT_BODY, "#3A4658", 0.5, "right");
-    text("SCIENTIFIC COMMITTEE  ·  WEEKLY ACADEMIC PROGRAM", 72, 266, "600 22px " + FONT_BODY, BLUE, 4);
-    text("Morning", 72, 372, "700 136px " + FONT_DISPLAY, INK, -3);
+    text("SCIENTIFIC COMMITTEE  ·  WEEKLY SCIENTIFIC PROGRAM", 72, 266, "600 22px " + FONT_BODY, BLUE, 4);
+    text("Scientific", 72, 372, "700 136px " + FONT_DISPLAY, INK, -3);
     text("Meeting", 72, 505, "700 136px " + FONT_DISPLAY, INK, -3);
     var pts = [0,50, 300,50, 328,50, 346,28, 362,50, 392,50, 410,72, 432,4, 456,86, 474,50, 520,50, 546,30, 574,50, 936,50];
     x.beginPath(); for (var i = 0; i < pts.length; i += 2) x[i ? "lineTo" : "moveTo"](72 + pts[i], 613 + pts[i + 1]);
@@ -261,7 +261,7 @@
         var canvas = drawPoster(s, r[0]), url = canvas.toDataURL("image/png"), img = wrap.querySelector(".poster-img");
         if (!img) { img = document.createElement("img"); img.className = "poster-img"; img.width = 1080; img.height = 1350; wrap.appendChild(img); }
         img.src = url;
-        img.alt = "Morning Meeting announcement: Unit " + s.unit + ", " + longDate(toDate(s.date));
+        img.alt = "Scientific Meeting announcement: Unit " + s.unit + ", " + longDate(toDate(s.date));
         wrap.__canvas = canvas; wrap.classList.add("as-image");
       } catch (e) { wrap.classList.remove("as-image"); }
     });
@@ -680,7 +680,7 @@
     add(body, add(el("div", null, "panel pad"), el("h3", "Download registrations"), el("p", S.regs.length + " registrations. The file opens in Excel.", "note"),
       add(el("div", null, "row"), button("Download the file", "btn small", function () {
         var text = csv();
-        try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = "morning-meeting-registrations.csv"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
+        try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = "scientific-meeting-registrations.csv"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
         out.value = text; out.hidden = false;
         adminMsg("If no file was saved, copy the text below into Excel.");
       })), out));
@@ -707,7 +707,7 @@
       share.hidden = false;
       share.addEventListener("click", function () {
         var c = posterCopy.__canvas; if (!c) return;
-        c.toBlob(function (blob) { var f = new File([blob], "morning-meeting.png", { type: "image/png" }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Morning Meeting" }).catch(function () {}); });
+        c.toBlob(function (blob) { var f = new File([blob], "scientific-meeting.png", { type: "image/png" }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Scientific Meeting" }).catch(function () {}); });
       });
     }
     window.addEventListener("hashchange", showTab); showTab();

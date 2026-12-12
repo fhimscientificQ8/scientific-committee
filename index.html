@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>if(location.protocol==="http:"&&/(^|\.)fhim-scientific\.com$/.test(location.hostname))location.replace("https://"+location.host+location.pathname+location.search+location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Scientific Committee, Department of Internal Medicine, Farwaniya Hospital: the weekly Morning Meeting timetable, templates, regulations and registration.">
+<meta name="description" content="Scientific Committee, Department of Internal Medicine, Farwaniya Hospital: the weekly Scientific Meeting timetable, templates, regulations and registration.">
 <title>FHIM Scientific Committee</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Noto+Kufi+Arabic:wght@600&display=swap">
 <style>html{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
@@ -229,7 +229,7 @@ td.time { font-weight: 600; }
       <div class="mast-text">
         <div class="eyebrow">Internal Medicine · Farwaniya Hospital</div>
         <h1>Scientific Committee</h1>
-        <p class="lede">The weekly Morning Meeting. One unit presents every Monday morning, and the poster shows the next session.</p>
+        <p class="lede">The weekly Scientific Meeting. One unit presents every Monday morning, and the poster shows the next session.</p>
         <a class="btn" href="#register">Register your topic</a>
       </div>
       <div class="poster-wrap" id="hero-poster">
@@ -248,8 +248,8 @@ td.time { font-weight: 600; }
             </div>
           </div>
           <div class="p-body">
-            <div class="p-eyebrow">SCIENTIFIC COMMITTEE &nbsp;·&nbsp; WEEKLY ACADEMIC PROGRAM</div>
-            <div class="p-title">Morning<br>Meeting</div>
+            <div class="p-eyebrow">SCIENTIFIC COMMITTEE &nbsp;·&nbsp; WEEKLY SCIENTIFIC PROGRAM</div>
+            <div class="p-title">Scientific<br>Meeting</div>
             <svg class="p-ecg" viewBox="0 0 936 90" aria-hidden="true"><polyline points="0,50 300,50 328,50 346,28 362,50 392,50 410,72 432,4 456,86 474,50 520,50 546,30 574,50 936,50" fill="none" stroke="#1B62BC" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"></polyline></svg>
             <div class="p-row"><span class="p-pill" data-p="option" hidden></span><span class="p-by">presented by</span></div>
             <div class="p-unit" data-p="unit">Unit</div>
@@ -594,8 +594,8 @@ td.time { font-weight: 600; }
     x.direction = "rtl"; text("مستشفى الفروانية", 190 + enW, 72, "600 28px " + FONT_AR, "#17357A", 0, "right"); x.direction = "ltr";
     contain(marks[1], 716, 37, 300, 71);
     text("Farwaniya Hospital Internal Medicine", 1016, 127.5, "500 19px " + FONT_BODY, "#3A4658", 0.5, "right");
-    text("SCIENTIFIC COMMITTEE  ·  WEEKLY ACADEMIC PROGRAM", 72, 266, "600 22px " + FONT_BODY, BLUE, 4);
-    text("Morning", 72, 372, "700 136px " + FONT_DISPLAY, INK, -3);
+    text("SCIENTIFIC COMMITTEE  ·  WEEKLY SCIENTIFIC PROGRAM", 72, 266, "600 22px " + FONT_BODY, BLUE, 4);
+    text("Scientific", 72, 372, "700 136px " + FONT_DISPLAY, INK, -3);
     text("Meeting", 72, 505, "700 136px " + FONT_DISPLAY, INK, -3);
     var pts = [0,50, 300,50, 328,50, 346,28, 362,50, 392,50, 410,72, 432,4, 456,86, 474,50, 520,50, 546,30, 574,50, 936,50];
     x.beginPath(); for (var i = 0; i < pts.length; i += 2) x[i ? "lineTo" : "moveTo"](72 + pts[i], 613 + pts[i + 1]);
@@ -646,7 +646,7 @@ td.time { font-weight: 600; }
         var canvas = drawPoster(s, r[0]), url = canvas.toDataURL("image/png"), img = wrap.querySelector(".poster-img");
         if (!img) { img = document.createElement("img"); img.className = "poster-img"; img.width = 1080; img.height = 1350; wrap.appendChild(img); }
         img.src = url;
-        img.alt = "Morning Meeting announcement: Unit " + s.unit + ", " + longDate(toDate(s.date));
+        img.alt = "Scientific Meeting announcement: Unit " + s.unit + ", " + longDate(toDate(s.date));
         wrap.__canvas = canvas; wrap.classList.add("as-image");
       } catch (e) { wrap.classList.remove("as-image"); }
     });
@@ -1096,7 +1096,7 @@ td.time { font-weight: 600; }
     add(body, add(el("div", null, "panel pad"), el("h3", "Download registrations"), el("p", S.regs.length + " registrations. The file opens in Excel.", "note"),
       add(el("div", null, "row"), button("Download the file", "btn small", function () {
         var text = csv();
-        try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = "morning-meeting-registrations.csv"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
+        try { var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = "scientific-meeting-registrations.csv"; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
         out.value = text; out.hidden = false;
         adminMsg("If no file was saved, copy the text below into Excel.");
       })), out));
@@ -1127,7 +1127,7 @@ td.time { font-weight: 600; }
       share.hidden = false;
       share.addEventListener("click", function () {
         var c = posterCopy.__canvas; if (!c) return;
-        c.toBlob(function (blob) { var f = new File([blob], "morning-meeting.png", { type: "image/png" }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Morning Meeting" }).catch(function () {}); });
+        c.toBlob(function (blob) { var f = new File([blob], "scientific-meeting.png", { type: "image/png" }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Scientific Meeting" }).catch(function () {}); });
       });
     }
     window.addEventListener("hashchange", showTab); showTab();

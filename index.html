@@ -327,7 +327,8 @@ td.time { font-weight: 600; }
           <div class="field"><label for="reg-presenter">Presenter name</label><input type="text" id="reg-presenter" maxlength="80" autocomplete="name"></div>
           <div class="field"><label for="reg-slot">Time</label><select id="reg-slot"></select></div>
           <div class="field"><label for="reg-option">Presentation option</label><select id="reg-option"></select></div>
-          <div class="field"><label for="reg-topic">Topic title</label><input type="text" id="reg-topic" maxlength="140"></div>
+          <div class="field" id="reg-call-field" hidden><label for="reg-call">Common Call topic</label><select id="reg-call"></select><p class="note" id="reg-call-note"></p></div>
+          <div class="field" id="reg-topic-field"><label for="reg-topic">Topic title</label><input type="text" id="reg-topic" maxlength="140"></div>
           <button class="btn" type="submit" id="reg-submit">Send for approval</button>
           <div class="msg" id="reg-msg" role="status" hidden></div>
         </form>
@@ -406,6 +407,7 @@ td.time { font-weight: 600; }
   var DEF_SETTINGS = {
     timeLines: ["8:00 am", "to 8:30 am"],
     slots: ["8:00 am to 8:30 am", "12:30 pm to 1:00 pm"],
+    callTopics: ["Hypokalemia", "Hyponatremia", "Hyperkalemia", "Low magnesium, calcium, or phosphate", "High blood pressure on the ward", "Low blood pressure", "Low oxygen saturation", "Chest pain in an inpatient", "Acute shortness of breath", "New fever in an inpatient", "Headache: which ones cannot wait until morning", "DKA: the first hours"],
     placeLines: ["Meeting room 708-0972", "next to H7", "Farwaniya Hospital (2)"],
     length: "Aim for about 20 minutes, plus 10 minutes for discussion.",
     notice: "",
@@ -550,6 +552,15 @@ td.time { font-weight: 600; }
     return i < 0 ? [v] : [v.slice(0, i).trim(), "to " + v.slice(i + 4).trim()];
   }
   function slotShort(s) { return s && s.slot ? slotLines(s)[0] : ""; }
+  /* Common Call topics: a list units pick from. A topic is taken once a session with it is approved (first come, first served). */
+  var OTHER_CALL = "__other";
+  function isCall(option) { return /common\s*call/i.test(option || ""); }
+  function callTopics() { return (settings().callTopics || []).filter(Boolean); }
+  function norm(x) { return String(x || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+  function callTakenBy(topic, exceptId) {
+    var k = norm(topic); if (!k) return null;
+    return S.sessions.filter(function (s) { return s.kind !== "break" && s.id !== exceptId && isCall(s.option) && norm(s.topic) === k; })[0] || null;
+  }
 
   /* ---------- tabs ---------- */
   var TABS = ["timetable", "templates", "regulations", "register", "poster", "admin"];
@@ -744,7 +755,22 @@ td.time { font-weight: 600; }
     var opt = $("reg-option"), keep = opt.value; clear(opt); addOpt(opt, "Choose an option", "");
     optionTitles().forEach(function (o) { opt.appendChild(el("option", o)); });
     if (optionTitles().indexOf(keep) >= 0) opt.value = keep;
+    var call = $("reg-call"), keepCall = call.value, free = callTopics().filter(function (x) { return !callTakenBy(x, view.regSession); });
+    clear(call); addOpt(call, "Choose a topic", "");
+    free.forEach(function (o) { call.appendChild(el("option", o)); });
+    addOpt(call, "Another common call (type the title)", OTHER_CALL);
+    if (keepCall === OTHER_CALL || free.indexOf(keepCall) >= 0) call.value = keepCall;
+    var gone = callTopics().length - free.length;
+    $("reg-call-note").textContent = gone ? gone + (gone === 1 ? " topic is" : " topics are") + " already taken and no longer listed. First come, first served." : "First come, first served: a topic leaves this list once the committee approves it.";
+    showCallFields();
   }
+  function showCallFields() {
+    var on = isCall($("reg-option").value) && callTopics().length > 0;
+    $("reg-call-field").hidden = !on;
+    $("reg-topic-field").hidden = on && $("reg-call").value !== OTHER_CALL;
+  }
+  $("reg-option").addEventListener("change", showCallFields);
+  $("reg-call").addEventListener("change", showCallFields);
   function say(node, text, kind) { node.textContent = text; node.className = "msg" + (kind ? " " + kind : ""); node.hidden = !text; }
   $("reg-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -755,10 +781,18 @@ td.time { font-weight: 600; }
     if (!presenter) return say(msg, "Enter the presenter name.", "err");
     if (!slot && slots().length) return say(msg, "Choose a time.", "err");
     if (!option) return say(msg, "Choose a presentation option.", "err");
+    if (isCall(option) && callTopics().length && $("reg-call").value !== OTHER_CALL) {
+      topic = $("reg-call").value;
+      if (!topic) return say(msg, "Choose a Common Call topic.", "err");
+    }
     if (!topic) return say(msg, "Enter the topic title.", "err");
+    if (isCall(option)) {
+      var holder = callTakenBy(topic, s.id);
+      if (holder) { renderRegister(); return say(msg, "That Common Call topic is already taken by Unit " + holder.unit + " (" + shortDate(toDate(holder.date)) + "). Please choose another.", "err"); }
+    }
     var btn = $("reg-submit"); btn.disabled = true; say(msg, "Sending.");
     store.batch([{ t: "set", coll: "registrations", data: { sessionId: s.id, date: s.date, unit: s.unit, presenter: presenter.slice(0, 80), option: option, topic: topic.slice(0, 140), slot: slot.slice(0, 40), status: "pending", createdAt: new Date().toISOString() } }])
-      .then(function () { $("reg-presenter").value = ""; $("reg-topic").value = ""; $("reg-option").value = ""; $("reg-slot").value = ""; view.regSession = ""; renderRegister(); say(msg, "Sent. Your topic for " + shortDate(toDate(s.date)) + " (Unit " + s.unit + ") will appear once the committee approves it.", "ok"); })
+      .then(function () { $("reg-presenter").value = ""; $("reg-topic").value = ""; $("reg-option").value = ""; $("reg-slot").value = ""; $("reg-call").value = ""; view.regSession = ""; renderRegister(); say(msg, "Sent. Your topic for " + shortDate(toDate(s.date)) + " (Unit " + s.unit + ") will appear once the committee approves it.", "ok"); })
       .catch(function () { say(msg, "The registration could not be sent. Check your connection and try again.", "err"); })
       .then(function () { btn.disabled = false; });
   });
@@ -822,8 +856,10 @@ td.time { font-weight: 600; }
     add(body, el("h3", "Waiting for approval"));
     if (!waiting.length) add(body, el("p", "Nothing is waiting. New registrations appear here.", "note"));
     waiting.forEach(function (r) {
-      var card = regCard(r);
-      add(card, add(el("div", null, "row"), button("Approve", "btn small", function () { decide(r, "approved"); }), button("Reject", "btn small ghost", function () { decide(r, "rejected"); })));
+      var card = regCard(r), holder = isCall(r.option) ? callTakenBy(r.topic, r.sessionId) : null;
+      var ok = button("Approve", "btn small", function () { decide(r, "approved"); });
+      if (holder) { ok.disabled = true; add(card, el("div", "This Common Call topic is already taken by Unit " + holder.unit + " (" + shortDate(toDate(holder.date)) + "). Reject it and ask the unit to choose another.", "msg err")); }
+      add(card, add(el("div", null, "row"), ok, button("Reject", "btn small ghost", function () { decide(r, "rejected"); })));
       body.appendChild(card);
     });
     var done = S.regs.filter(function (r) { return r.status !== "pending"; }).sort(function (a, b) { return (b.decidedAt || "") < (a.decidedAt || "") ? -1 : 1; });
@@ -1003,15 +1039,17 @@ td.time { font-weight: 600; }
 
   function adminDetails(body) {
     var st = settings();
-    var t1 = input(st.timeLines[0] || "", "text", 24), t2 = input(st.timeLines[1] || "", "text", 24), slotBox = area(slots().join("\n"), 3), place = area(st.placeLines.join("\n"), 3), length = input(st.length, "text", 120), notice = input(st.notice, "text", 140), contacts = area((st.contacts || []).join("\n"), 3);
+    var t1 = input(st.timeLines[0] || "", "text", 24), t2 = input(st.timeLines[1] || "", "text", 24), slotBox = area(slots().join("\n"), 3), callBox = area(callTopics().join("\n"), 8), place = area(st.placeLines.join("\n"), 3), length = input(st.length, "text", 120), notice = input(st.notice, "text", 140), contacts = area((st.contacts || []).join("\n"), 3);
     add(body, add(el("div", null, "panel pad"), el("h3", "Details shown on the website and the poster"),
       field("Time slots a unit can choose when registering, one per line (for example: 8:00 am to 8:30 am)", slotBox, "set-slots"),
+      field("Common Call topics a unit can choose from, one per line", callBox, "set-calls"),
+      el("p", "A topic disappears from the Register page once a Common Call session with that exact title is approved. Leave the box empty to let units type any title.", "note"),
       el("p", "The two lines below are the time shown on the poster for a session that has not chosen a slot yet.", "note"),
       add(el("div", null, "row"), field("Time, first line", t1, "set-t1"), field("Time, second line", t2, "set-t2")),
       field("Place (up to three short lines)", place, "set-place"), field("Session length, shown on the Templates tab", length, "set-length"),
       field("Notice at the top of the website (leave empty for none)", notice, "set-notice"), field("Contacts, one per line (for example: Timetable: name)", contacts, "set-contacts"),
       add(el("div", null, "row"), button("Save details", "btn small", function () {
-        var data = { timeLines: [t1.value.trim(), t2.value.trim()].filter(Boolean), slots: lines(slotBox.value).map(function (x) { return x.slice(0, 40); }).slice(0, 6), placeLines: lines(place.value).slice(0, 3), length: length.value.trim(), notice: notice.value.trim(), contacts: lines(contacts.value) };
+        var data = { timeLines: [t1.value.trim(), t2.value.trim()].filter(Boolean), slots: lines(slotBox.value).map(function (x) { return x.slice(0, 40); }).slice(0, 6), callTopics: lines(callBox.value).map(function (x) { return x.slice(0, 140); }).slice(0, 60), placeLines: lines(place.value).slice(0, 3), length: length.value.trim(), notice: notice.value.trim(), contacts: lines(contacts.value) };
         run([{ t: "set", coll: "config", id: "settings", data: data }, log("Edited the details", "Time, place, notice or contacts")], function () { adminMsg("Saved. The website and the poster now show the new details."); });
       }))));
   }
